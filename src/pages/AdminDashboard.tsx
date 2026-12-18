@@ -191,7 +191,7 @@ export default function AdminDashboard({ onSettingsUpdate }: AdminDashboardProps
     }, 100);
   };
 
-  const uploadImage = async (file: File, target: 'page-image' | 'spec' | 'client' | 'content') => {
+  const uploadImage = async (file: File, target: 'page-image' | 'spec' | 'client' | 'client-logo' | 'content') => {
     setUploading(true);
     try {
       if (!isImageFile(file)) {
@@ -224,7 +224,8 @@ export default function AdminDashboard({ onSettingsUpdate }: AdminDashboardProps
 
       if (target === 'page-image') setPageForm(v => ({ ...v, image_url: data.publicUrl }));
       if (target === 'spec') setSpecForm(v => ({ ...v, image_url: data.publicUrl }));
-      if (target === 'client') setClientForm(v => ({ ...v, image_url: data.publicUrl, logo_url: v.logo_url || data.publicUrl }));
+      if (target === 'client') setClientForm(v => ({ ...v, image_url: data.publicUrl }));
+      if (target === 'client-logo') setClientForm(v => ({ ...v, logo_url: data.publicUrl }));
       if (target === 'content') setContentForm(v => ({ ...v, image_url: data.publicUrl }));
 
       toast.success('تم رفع الصورة بنجاح ✨');
@@ -1215,7 +1216,7 @@ export default function AdminDashboard({ onSettingsUpdate }: AdminDashboardProps
                 <div key={client.id} className="overflow-hidden rounded-2xl border border-gray-600/50 bg-gray-700/30 flex flex-col">
                   <button onClick={() => setSelectedClient(client.id)} className="w-full text-right flex-grow">
                     <div className="relative aspect-square">
-                      {client.image_url ? <img src={client.image_url} alt={client.name} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gray-800/50" />}
+                      {(client.image_url || client.logo_url) ? <img src={client.image_url || client.logo_url || undefined} alt={client.name} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gray-800/50" />}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-3"><h3 className="line-clamp-2 font-bold">{client.name}</h3></div>
                     </div>
@@ -1232,7 +1233,29 @@ export default function AdminDashboard({ onSettingsUpdate }: AdminDashboardProps
                   </button>
                 </div>
               ))}</div>
-              {activeForm === 'client' && <form onSubmit={saveClient} className="mt-6 grid gap-4 rounded-2xl border border-gray-600/50 bg-gray-700/30 p-5"><input value={clientForm.name} onChange={e => setClientForm({ ...clientForm, name: e.target.value })} placeholder="اسم العمل أو العميل" className="rounded-xl bg-gray-800/50 p-4" required /><input value={clientForm.name_en} onChange={e => setClientForm({ ...clientForm, name_en: e.target.value })} placeholder="اسم العمل أو العميل (إنجليزي)" className="rounded-xl bg-gray-800/50 p-4" /><textarea value={clientForm.description} onChange={e => setClientForm({ ...clientForm, description: e.target.value })} placeholder="وصف العمل" rows={3} className="rounded-xl bg-gray-800/50 p-4" /><textarea value={clientForm.description_en} onChange={e => setClientForm({ ...clientForm, description_en: e.target.value })} placeholder="وصف العمل (إنجليزي)" rows={3} className="rounded-xl bg-gray-800/50 p-4" /><input value={clientForm.project_url} onChange={e => setClientForm({ ...clientForm, project_url: e.target.value })} placeholder="رابط المشروع" className="rounded-xl bg-gray-800/50 p-4" /><input value={clientForm.logo_url} onChange={e => setClientForm({ ...clientForm, logo_url: e.target.value })} placeholder="رابط الشعار" className="rounded-xl bg-gray-800/50 p-4" /><input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0], 'client')} className="rounded-xl bg-gray-800/50 p-3" />{uploading && <div className="text-sm text-green-300">جارٍ الرفع...</div>}<div className="grid grid-cols-2 gap-3"><button type="submit" className="rounded-xl bg-green-600 p-4">{editingClient ? 'تحديث' : 'إضافة'}</button><button type="button" onClick={resetForms} className="rounded-xl bg-gray-700 p-4">إغلاق</button></div></form>}
+              {activeForm === 'client' && (
+                <form onSubmit={saveClient} className="mt-6 grid gap-4 rounded-2xl border border-gray-600/50 bg-gray-700/30 p-5">
+                  <input value={clientForm.name} onChange={e => setClientForm({ ...clientForm, name: e.target.value })} placeholder="اسم العمل أو العميل" className="rounded-xl bg-gray-800/50 p-4" required />
+                  <input value={clientForm.name_en} onChange={e => setClientForm({ ...clientForm, name_en: e.target.value })} placeholder="اسم العمل أو العميل (إنجليزي)" className="rounded-xl bg-gray-800/50 p-4" />
+                  <textarea value={clientForm.description} onChange={e => setClientForm({ ...clientForm, description: e.target.value })} placeholder="وصف العمل" rows={3} className="rounded-xl bg-gray-800/50 p-4" />
+                  <textarea value={clientForm.description_en} onChange={e => setClientForm({ ...clientForm, description_en: e.target.value })} placeholder="وصف العمل (إنجليزي)" rows={3} className="rounded-xl bg-gray-800/50 p-4" />
+                  <input value={clientForm.project_url} onChange={e => setClientForm({ ...clientForm, project_url: e.target.value })} placeholder="رابط المشروع" className="rounded-xl bg-gray-800/50 p-4" />
+                  <div className="grid gap-3 rounded-xl border border-gray-600/50 p-4">
+                    <label htmlFor="client-logo-url" className="text-sm font-bold text-green-200">شعار العميل على الصفحة الرئيسية</label>
+                    <p className="text-xs text-gray-300">ارفع الشعار أو أضف رابط صورة HTTPS مباشر. رفع صورة الغلاف لا يضيف شعارًا لقسم عملائنا.</p>
+                    <input id="client-logo-url" value={clientForm.logo_url} onChange={e => setClientForm({ ...clientForm, logo_url: e.target.value })} placeholder="رابط الشعار" className="w-full rounded-xl bg-gray-800/50 p-3" />
+                    <label htmlFor="client-logo-file" className="text-sm text-gray-200">رفع ملف الشعار</label>
+                    <input id="client-logo-file" type="file" accept="image/*" disabled={uploading} onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0], 'client-logo')} className="w-full rounded-xl bg-gray-800/50 p-3" />
+                  </div>
+                  <label htmlFor="client-cover-file" className="text-sm text-gray-200">رفع صورة الغلاف للعمل</label>
+                  <input id="client-cover-file" type="file" accept="image/*" disabled={uploading} onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0], 'client')} className="w-full rounded-xl bg-gray-800/50 p-3" />
+                  {uploading && <div className="text-sm text-green-300">جارٍ الرفع...</div>}
+                  <div className="grid grid-cols-2 gap-3">
+                    <button type="submit" disabled={uploading} className="rounded-xl bg-green-600 p-4 disabled:opacity-50">{editingClient ? 'تحديث' : 'إضافة'}</button>
+                    <button type="button" onClick={resetForms} className="rounded-xl bg-gray-700 p-4">إغلاق</button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
