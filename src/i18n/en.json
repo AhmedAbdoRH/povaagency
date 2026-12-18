@@ -1,4 +1,8 @@
 {
+  "homeClients": {
+    "heading": "Our Clients",
+    "description": "Brands we’ve worked with across different industries."
+  },
   "header": {
     "home": "Home",
     "services": "Services",
