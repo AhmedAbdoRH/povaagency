@@ -30,6 +30,7 @@ import CompanyValues from './components/CompanyValues';
 import DigitalMarketingBenefits from './components/DigitalMarketingBenefits';
 import BrandDifferentiation from './components/BrandDifferentiation';
 import MarketingCoreServices from './components/MarketingCoreServices';
+import HomeClientLogos from './components/HomeClientLogos';
 import type { StoreSettings, Banner } from './types/database';
 import { ThemeProvider } from './theme/ThemeContext';
 
@@ -91,6 +92,7 @@ const Layout = ({ children, banners: layoutBanners, storeSettings }: LayoutProps
       <Header storeSettings={storeSettings} />
       {currentBanners.length > 0 && <BannerSlider banners={currentBanners} />}
       {isHome && <Hero />}
+      {isHome && <HomeClientLogos />}
       {isHome && <MarketingCoreServices />}
       <main>{children}</main>
       <CollaborationForm />
