@@ -152,7 +152,7 @@ export default function MarketingCoreServices() {
                     <div className="relative z-10 flex h-full flex-col">
                       {/* Title */}
                       <h3 className="mb-3 text-xl font-black text-[#162341] transition-colors duration-500 group-hover:text-white">
-                        {language === 'en' ? (service.page?.name_en || service.title) : service.title}
+                        {language === 'en' ? (service.page?.name_en || service.title) : (service.page?.name || service.title)}
                       </h3>
 
                       {/* Description */}
