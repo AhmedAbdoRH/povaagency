@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Play } from 'lucide-react';
 import type { Page, Specialization } from '../types/database';
 import { extractDriveVideos, normalizeThumbnailUrl } from '../utils/pageLinks';
+import { useVideoPlayback } from '../hooks/useVideoPlayback';
 
 interface ServiceDriveVideosProps {
   page: Page | Specialization | null;
@@ -19,7 +20,10 @@ interface SingleDriveVideoProps {
 }
 
 function DriveVideoCard({ video, index }: SingleDriveVideoProps) {
-  const [isPlaying, setIsPlaying] = useState(false);
+  // One video at a time on the page, and it stops once it leaves the viewport.
+  const { isPlaying, play, stop, containerRef } = useVideoPlayback({
+    id: `drive-video-${video.id || index}`,
+  });
   const [thumbnailError, setThumbnailError] = useState(false);
 
   const title = video.title || `Video ${index + 1}`;
@@ -32,6 +36,7 @@ function DriveVideoCard({ video, index }: SingleDriveVideoProps) {
 
   return (
     <div
+      ref={containerRef}
       id={`video-card-${video.id || index}`}
       className="group relative aspect-[9/16] w-full max-w-[280px] sm:max-w-[300px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_12px_36px_rgba(0,0,0,0.6)] transition-all duration-300 hover:border-white/20"
       style={{ aspectRatio: '9 / 16' }}
@@ -55,7 +60,7 @@ function DriveVideoCard({ video, index }: SingleDriveVideoProps) {
           )}
           <button
             type="button"
-            onClick={() => setIsPlaying(true)}
+            onClick={play}
             aria-label={`تشغيل ${title}`}
             className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-all duration-300 group-hover:bg-black/20 cursor-pointer"
           >
@@ -80,7 +85,7 @@ function DriveVideoCard({ video, index }: SingleDriveVideoProps) {
           {/* زر إعادة إظهار الكفر / إيقاف الفيديو والعودة */}
           <button
             type="button"
-            onClick={() => setIsPlaying(false)}
+            onClick={stop}
             aria-label="إغلاق أو إعادة تشغيل الفيديو"
             className="absolute top-2.5 right-2.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white/80 backdrop-blur-md transition-all hover:bg-black/90 hover:text-white hover:scale-105"
             title="الرجوع للكفر"

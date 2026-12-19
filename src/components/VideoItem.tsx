@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { getEmbedUrl, isEmbeddable } from '../utils/videoUtils';
 import { useVideoAspectRatio } from '../hooks/useVideoAspectRatio';
+import { useVideoPlayback } from '../hooks/useVideoPlayback';
 
 // Updated: 19:29 - Removed all custom controls, clean embedded videos only
 
@@ -27,6 +29,22 @@ export default function VideoItem({
   isVerticalVideo = false
 }: VideoItemProps) {
   const aspectRatio = useVideoAspectRatio(videoUrl, poster);
+
+  // Shared page-wide single-player rule: starting this video stops the others,
+  // and it pauses on its own once it scrolls out of view.
+  const { isPlaying, play, containerRef } = useVideoPlayback({ id: `video-item-${videoUrl}` });
+  const videoElementRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const element = videoElementRef.current;
+    if (!element) return;
+    if (isPlaying) {
+      const attempt = element.play();
+      if (attempt && typeof attempt.catch === 'function') attempt.catch(() => undefined);
+    } else {
+      element.pause();
+    }
+  }, [isPlaying]);
 
   // عكس المنطق: افتراضي طولي، إلا إذا كان محدد كعرضي
   const isHorizontalVideo = isVerticalVideo === false;
@@ -193,11 +211,14 @@ export default function VideoItem({
   // فيديوهات مباشرة (نادرة) - عرض بسيط بدون عناصر تحكم مخصصة
   return (
     <div className="w-full">
-      <div 
+      <div
+        ref={containerRef}
         className={`relative w-full bg-black ${className}`}
         style={containerStyle}
       >
         <video
+          ref={videoElementRef}
+          onPlay={play}
           src={videoUrl}
           controls={true}
           autoPlay={autoPlay}

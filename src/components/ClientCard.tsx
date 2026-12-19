@@ -3,7 +3,8 @@ import { getEmbedUrl, isEmbeddable } from '../utils/videoUtils';
 import { useLanguage } from '../hooks/useLanguage';
 import { useVideoAspectRatio } from '../hooks/useVideoAspectRatio';
 import { linkifyText } from '../utils/linkify';
-import React from 'react';
+import { usePrefersReducedMotion, useVideoPlayback } from '../hooks/useVideoPlayback';
+import React, { useEffect } from 'react';
 
 interface ClientCardProps {
   id: string;
@@ -55,6 +56,29 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
   const showVideoAtNaturalRatio = hasVideo && aspectRatio !== null;
   const isVideoEmbed = hasVideo && isEmbeddable(videoUrl!);
 
+  // A card video only plays while it is the page's single active player and it is
+  // on screen; scrolling it away pauses it (and frees the slot for the next one).
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const { isPlaying, play, stop, containerRef } = useVideoPlayback({ id: `client-card-${id}` });
+
+  useEffect(() => {
+    if (!hasVideo || prefersReducedMotion) return;
+    const element = containerRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) play();
+          else stop();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [containerRef, hasVideo, play, prefersReducedMotion, stop]);
+
   // عكس المنطق: افتراضي طولي، إلا إذا كان محدد كعرضي
   // isVerticalVideo = false يعني عرضي (استثناء)
   // isVerticalVideo = true أو undefined يعني طولي (افتراضي)
@@ -92,6 +116,7 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
     >
       {/* Media Content */}
       <div
+        ref={containerRef}
         className="relative bg-black flex items-center justify-center overflow-hidden w-full"
         style={mediaStyle}
       >
@@ -116,15 +141,15 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
             </div>
           )
         ) : hasVideo ? (
-          isVideoEmbed ? (
-            <iframe
-              src={getEmbedUrl(videoUrl!, { autoplay: true, mute: true, loop: true, controls: false }) || ''}
-              className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-700 group-hover:scale-110"
-              allow="autoplay; encrypted-media; fullscreen"
-              title={name}
-            />
-          ) : (
-            showVideoAtNaturalRatio ? (
+          isPlaying ? (
+            isVideoEmbed ? (
+              <iframe
+                src={getEmbedUrl(videoUrl!, { autoplay: true, mute: true, loop: true, controls: false }) || ''}
+                className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-700 group-hover:scale-110"
+                allow="autoplay; encrypted-media; fullscreen"
+                title={name}
+              />
+            ) : showVideoAtNaturalRatio ? (
               <video
                 src={videoUrl}
                 autoPlay
@@ -143,6 +168,15 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
                 className="w-full h-auto object-contain transition-transform duration-700 group-hover:scale-110"
               />
             )
+          ) : imageUrl || displayLogo ? (
+            <img
+              src={imageUrl || displayLogo}
+              alt={name}
+              loading="lazy"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            />
+          ) : (
+            <div className="h-full w-full bg-black" aria-hidden="true" />
           )
         ) : displayLogo ? (
           <img
