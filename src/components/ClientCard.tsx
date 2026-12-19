@@ -4,7 +4,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useVideoAspectRatio } from '../hooks/useVideoAspectRatio';
 import { linkifyText } from '../utils/linkify';
 import { usePrefersReducedMotion, useVideoPlayback } from '../hooks/useVideoPlayback';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface ClientCardProps {
   id: string;
@@ -56,28 +56,36 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
   const showVideoAtNaturalRatio = hasVideo && aspectRatio !== null;
   const isVideoEmbed = hasVideo && isEmbeddable(videoUrl!);
 
-  // A card video only plays while it is the page's single active player and it is
-  // on screen; scrolling it away pauses it (and frees the slot for the next one).
+  // A Google Drive preview cannot autoplay and cannot be paused from outside, so it
+  // is mounted only while the card is on screen: leaving the viewport removes it.
+  // Embeds that do autoplay share the page's single player slot instead, and
+  // scrolling one away pauses it so the next one can take over.
+  const isDriveEmbed = isVideoEmbed && Boolean(videoUrl?.includes('drive.google.com'));
+
   const prefersReducedMotion = usePrefersReducedMotion();
   const { isPlaying, play, stop, containerRef } = useVideoPlayback({ id: `client-card-${id}` });
+  const [isOnScreen, setIsOnScreen] = useState(false);
 
   useEffect(() => {
-    if (!hasVideo || prefersReducedMotion) return;
+    if (!hasVideo) return;
     const element = containerRef.current;
     if (!element || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       entries => {
         for (const entry of entries) {
-          if (entry.isIntersecting) play();
-          else stop();
+          setIsOnScreen(entry.isIntersecting);
+          if (!entry.isIntersecting) stop();
+          else if (!isDriveEmbed && !prefersReducedMotion) play();
         }
       },
-      { threshold: 0.5 }
+      { threshold: isDriveEmbed ? 0 : 0.5 }
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [containerRef, hasVideo, play, prefersReducedMotion, stop]);
+  }, [containerRef, hasVideo, isDriveEmbed, play, prefersReducedMotion, stop]);
+
+  const showVideo = isPlaying || (isDriveEmbed && isOnScreen);
 
   // عكس المنطق: افتراضي طولي، إلا إذا كان محدد كعرضي
   // isVerticalVideo = false يعني عرضي (استثناء)
@@ -141,7 +149,7 @@ export default function ClientCard({ id, name, description, logoUrl, imageUrl, v
             </div>
           )
         ) : hasVideo ? (
-          isPlaying ? (
+          showVideo ? (
             isVideoEmbed ? (
               <iframe
                 src={getEmbedUrl(videoUrl!, { autoplay: true, mute: true, loop: true, controls: false }) || ''}
